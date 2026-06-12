@@ -7,9 +7,9 @@ DIY alternative to LaunchDarkly and Firebase Remote Config.
 | Layer | Technology |
 |---|---|
 | Backend API | Python · FastAPI · SQLite |
-| Terminal UI | Textual (Day 5) |
-| Client SDK | Flutter / Dart (Day 6–7) |
-| Real-time | WebSockets + SSE (Day 3) |
+| Terminal UI | Textual  |
+| Client SDK | Flutter / Dart  |
+| Real-time | WebSockets + SSE  |
 
 ## Quick Start
 
