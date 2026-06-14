@@ -5,18 +5,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import APP_NAME, APP_VERSION
 from app.database import create_tables
-from app.routers import health, flags, configs
+from app.routers import health, flags, configs, realtime   # ← add realtime
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # ── Startup ──────────────────────────────────────────────────
     create_tables()
     print(f"\n✅  {APP_NAME} v{APP_VERSION} is running")
-    print("📄  Docs  → http://localhost:8000/docs")
-    print("❤️   Health → http://localhost:8000/health\n")
+    print("📄  Docs      → http://localhost:8000/docs")
+    print("❤️   Health    → http://localhost:8000/health")
+    print("🔌  WebSocket → ws://localhost:8000/ws/flags")
+    print("📡  SSE       → http://localhost:8000/events\n")
     yield
-    # ── Shutdown ─────────────────────────────────────────────────
     print("\n👋  Server shutting down gracefully")
 
 
@@ -30,7 +30,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Allow all origins in development; tighten in production via env var
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -39,10 +38,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(health.router)
 app.include_router(flags.router)
 app.include_router(configs.router)
+app.include_router(realtime.router)   # ← add this
 
 
 @app.get("/", include_in_schema=False)
@@ -52,4 +51,6 @@ def root():
         "version": APP_VERSION,
         "docs": "/docs",
         "health": "/health",
+        "websocket": "/ws/flags",
+        "sse": "/events",
     }
