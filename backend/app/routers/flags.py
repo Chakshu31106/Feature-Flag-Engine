@@ -1,12 +1,14 @@
 import asyncio
 from typing import List
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.broker import broker
 from app.database import get_connection
+from app.evaluator import evaluate_all
 from app.models import FeatureFlag
 from app.schemas import (
+    EvaluationResponse,
     FlagCreate,
     FlagResponse,
     FlagUpdateRule,
@@ -16,11 +18,45 @@ from app.schemas import (
 router = APIRouter(prefix="/flags", tags=["flags"])
 
 
+# /evaluate MUST be declared before /{flag_id} to avoid FastAPI
+# treating the literal word "evaluate" as an integer path param.
+@router.get("/evaluate", response_model=EvaluationResponse)
+def evaluate_flags(
+    user_id: str = Query(..., description="Unique user identifier"),
+    groups: str = Query(
+        default="",
+        description="Comma-separated group names this user belongs to",
+        examples=["beta,internal"],
+    ),
+):
+    """
+    Evaluate all feature flags for a specific user context.
 
-@router.get("/evaluate", response_model=MessageResponse)
-def evaluate_flags():
-    """[STUB — Day 4] Evaluate flags for a specific user context."""
-    return MessageResponse(message="GET /flags/evaluate → implemented Day 4")
+    Returns the full flag list with `enabled_for_user` showing whether
+    each flag is active for this user given their id and group membership.
+
+    Examples:
+        GET /flags/evaluate?user_id=alice
+        GET /flags/evaluate?user_id=alice&groups=beta,internal
+    """
+    user_groups = [g.strip() for g in groups.split(",") if g.strip()]
+
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT id, name, enabled, rule_type, rule_value "
+            "FROM feature_flags ORDER BY id"
+        ).fetchall()
+
+    flags_raw = [dict(r) for r in rows]
+    evaluated = evaluate_all(flags_raw, user_id=user_id, user_groups=user_groups)
+
+    return EvaluationResponse(
+        user_id=user_id,
+        groups=user_groups,
+        flags=evaluated,
+        total=len(evaluated),
+        active=sum(1 for f in evaluated if f["enabled_for_user"]),
+    )
 
 
 @router.get("/", response_model=List[FlagResponse])
@@ -96,8 +132,6 @@ async def toggle_flag(flag_id: int):
         raise HTTPException(status_code=404, detail=f"Flag {flag_id} not found.")
 
     flag = FeatureFlag.from_row(row)
-
-    # ── Real-time broadcast ───────────────────────────────────────
     await broker.publish({
         "type": "flag_toggled",
         "id": flag.id,
@@ -106,14 +140,13 @@ async def toggle_flag(flag_id: int):
         "rule_type": flag.rule_type,
         "rule_value": flag.rule_value,
     })
-
     return flag.__dict__
 
 
 @router.put("/{flag_id}/rule", response_model=FlagResponse)
 async def update_rule(flag_id: int, payload: FlagUpdateRule):
     """
-    Updating the targeting rule for a flag.
+    Update the targeting rule for a flag.
     Broadcasts a delta event to every connected client.
     """
     def _db_update():
@@ -137,8 +170,6 @@ async def update_rule(flag_id: int, payload: FlagUpdateRule):
         raise HTTPException(status_code=404, detail=f"Flag {flag_id} not found.")
 
     flag = FeatureFlag.from_row(row)
-
-    # ── Real-time broadcast ───────────────────────────────────────
     await broker.publish({
         "type": "rule_updated",
         "id": flag.id,
@@ -147,7 +178,6 @@ async def update_rule(flag_id: int, payload: FlagUpdateRule):
         "rule_type": flag.rule_type,
         "rule_value": flag.rule_value,
     })
-
     return flag.__dict__
 
 

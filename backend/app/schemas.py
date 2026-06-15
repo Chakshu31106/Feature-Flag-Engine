@@ -1,24 +1,12 @@
-"""
-Pydantic v2 schemas for request validation and response serialisation.
-Kept separate from models.py so the DB layer stays dependency-free.
-"""
 from __future__ import annotations
 import re
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
-# ── Feature Flags ────────────────────────────────────────────────────────────
-
 class FlagCreate(BaseModel):
-    name: str = Field(
-        ...,
-        min_length=2,
-        max_length=100,
-        examples=["new_checkout_flow"],
-        description="Lowercase slug (letters, digits, underscores only)",
-    )
+    name: str = Field(..., min_length=2, max_length=100)
     enabled: bool = False
     rule_type: Literal["everyone", "group", "percentage"] = "everyone"
     rule_value: Optional[str] = None
@@ -27,9 +15,7 @@ class FlagCreate(BaseModel):
     @classmethod
     def name_must_be_slug(cls, v: str) -> str:
         if not re.match(r"^[a-z0-9_]+$", v):
-            raise ValueError(
-                "name must contain only lowercase letters, digits, and underscores"
-            )
+            raise ValueError("name must contain only lowercase letters, digits, and underscores")
         return v
 
     @model_validator(mode="after")
@@ -65,15 +51,8 @@ class FlagResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# ── Remote Configs ───────────────────────────────────────────────────────────
-
 class ConfigCreate(BaseModel):
-    key: str = Field(
-        ...,
-        min_length=1,
-        max_length=100,
-        examples=["welcome_message"],
-    )
+    key: str = Field(..., min_length=1, max_length=100)
     value: str = Field(..., max_length=5000)
     value_type: Literal["string", "number", "boolean"] = "string"
 
@@ -81,9 +60,7 @@ class ConfigCreate(BaseModel):
     @classmethod
     def key_must_be_slug(cls, v: str) -> str:
         if not re.match(r"^[a-z0-9_]+$", v):
-            raise ValueError(
-                "key must contain only lowercase letters, digits, and underscores"
-            )
+            raise ValueError("key must contain only lowercase letters, digits, and underscores")
         return v
 
 
@@ -103,7 +80,21 @@ class ConfigResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# ── Generic ──────────────────────────────────────────────────────────────────
+class EvaluatedFlag(BaseModel):
+    id: int
+    name: str
+    enabled_for_user: bool
+    rule_type: str
+    rule_value: Optional[str]
+
+
+class EvaluationResponse(BaseModel):
+    user_id: str
+    groups: List[str]
+    flags: List[EvaluatedFlag]
+    total: int
+    active: int
+
 
 class HealthResponse(BaseModel):
     status: str
