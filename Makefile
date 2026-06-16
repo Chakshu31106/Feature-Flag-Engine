@@ -23,3 +23,6 @@ test:
 
 lint:
 	cd backend && ruff check app/ scripts/
+
+tui:
+	cd backend && PYTHONPATH=. python -m tui.app
