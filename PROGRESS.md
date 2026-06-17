@@ -1,22 +1,24 @@
-## Task 5  — TUI Package + API Client
+## Task 6 — TUI Interactive Layer
 **Status:** ✅ Complete
 
 ### What was built
-- Textual v0.85.2 added to requirements
-- tui/ package scaffolded (__init__.py)
-- tui/api_client.py — synchronous httpx wrapper for all API calls
-  - fetch_flags(), fetch_configs(), health_check()
-  - toggle_flag(id), update_rule(id, type, value), update_config(key, value, type)
-- Verified: client correctly talks to running FastAPI server
+- Space: toggle selected flag — calls PATCH /flags/{id}/toggle, refreshes table
+- E: RuleEditorModal — Select widget for rule type, Input for value, client-side validation
+- C: ConfigEditorModal — Input for value, Select for type
+- SSEWorker: background daemon thread streaming GET /events
+  - Calls apply_delta() on flag_toggled / rule_updated events
+  - Updates DataTable cells in-place (no full refresh needed)
+  - Auto-reconnects on server drop with 3s back-off
+- Live update notification: ⚡ flag_name → ON/OFF appears in TUI when another client toggles
 
-### What's coming next 
-- tui/app.py — full two-panel Textual layout
-- FlagsPanel (DataTable) + ConfigsPanel (ListView)
-- Header, Footer, StatusBar, keyboard bindings
-
+### Verified
+- Toggle via TUI reflects in API immediately
+- Toggle via curl reflects in TUI within 1s via SSE
+- Rule editor saves correctly and refreshes table
+- Config editor saves correctly and refreshes list
 
                         ---     ---
-                        
+
                              |
                             ~~~
                   
