@@ -1,26 +1,23 @@
-## Task 8 — Flutter Example Application Integration
+## Task 7 — SDK Polling and Cache Management
 Status: ✅ Complete
 
 ### What was built
 
-- Created Flutter example application
-- Added local flutter_sdk package dependency via path reference
-- Initialized SDK during app startup
-- Integrated feature flag evaluation into UI
-- Integrated remote configuration retrieval into UI
-- Displayed feature flag state dynamically
-- Displayed welcome_message remote config dynamically
-- Verified Flutter Web communication with FastAPI backend
-- Verified CORS configuration for browser requests
+- Added periodic polling every 15 seconds
+- Added SDK initialization guard
+- Added automatic background refresh
+- Added cache invalidation before refresh
+- Added SDK dispose() method
+- Improved offline resilience during polling failures
 
 ### Verified
 
-- Flutter app launches successfully in Chrome
-- SDK initializes without errors
-- Feature flags load from backend API
-- Remote configs load from backend API
-- UI reflects backend state correctly
-- Toggling backend flags changes app behaviour after refresh
+- Cache initializes correctly at startup
+- Feature flags remain available from memory
+- Remote configs remain available from memory
+- Polling refreshes cached data automatically
+- Cache updates after backend changes
+- SDK survives temporary backend outages
 
                         ---     ---
 

@@ -1,17 +1,33 @@
-
-
+import 'dart:async';
 import 'services/api_service.dart';
 
 class FeatureFlags {
   static final Map<String, bool> _flagCache = {};
 
   static final Map<String, String> _configCache = {};
+  static Timer? _pollTimer;
+static bool _initialized = false;
 
-  static Future<void> initialize() async {
-    await refresh();
-  }
+ static Future<void> initialize() async {
+  if (_initialized) return;
+
+  await refresh();
+
+  _pollTimer = Timer.periodic(
+    const Duration(seconds: 15),
+    (_) async {
+      try {
+        await refresh();
+      } catch (_) {}
+    },
+  );
+
+  _initialized = true;
+}
 
   static Future<void> refresh() async {
+    _flagCache.clear();
+_configCache.clear();
     final flags =
         await ApiService.get("/flags");
 
@@ -40,4 +56,8 @@ class FeatureFlags {
   ) async {
     return _configCache[key];
   }
+static void dispose() {
+  _pollTimer?.cancel();
+}
+
 }
